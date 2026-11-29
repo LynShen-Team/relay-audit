@@ -39,6 +39,8 @@ export interface RequestLog {
   requestId: string | null;
   /** Expected cost of this request from the price table, in the table's currency. */
   cost: number | null;
+  /** The request asked for prompt caching (Anthropic cache_control). */
+  cacheRequested: boolean;
   error: string | null;
 }
 

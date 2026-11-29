@@ -388,6 +388,7 @@ export class Endpoint {
         usage: reply.usage,
         requestId: res.headers['request-id'] ?? res.headers['x-request-id'] ?? null,
         cost: null,
+        cacheRequested: JSON.stringify(body).includes('"cache_control"'),
         error: reply.ok ? null : reply.error,
       });
       return reply;

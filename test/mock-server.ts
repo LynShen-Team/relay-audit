@@ -31,6 +31,8 @@ export interface Profile {
   outputCap: number | null;
   /** Drop the middle of prompts longer than this many characters. */
   truncateOver: number | null;
+  /** Bill cache writes on tool requests that did not ask for caching (relay adds cache_control). */
+  autoCacheTools?: boolean;
 }
 
 export const GENUINE_CLAUDE: Profile = {
@@ -190,9 +192,9 @@ export class MockServer {
     else if (/has_instructions/.test(last)) turn.text = JSON.stringify({ has_instructions: this.profile.hiddenPrompt > 0, first_words: '' });
     else if (/Count from 1 to 50/.test(last)) turn.text = Array.from({ length: 50 }, (_, i) => i + 1).join(' ');
     else if (/Count from 1 to 20/.test(last)) turn.text = Array.from({ length: 20 }, (_, i) => i + 1).join(', ');
-    else if (/17 multiplied by 24/.test(last)) {
-      turn.thinking = '17 times 24 is 408.';
-      turn.text = '408';
+    else if (/A train leaves at 14:37/.test(last)) {
+      turn.thinking = '283/71 h + 12 min + 159/53 h = about 7 h 11 min.';
+      turn.text = '21:48';
     } else if (/code for vault Juniper/.test(last)) turn.text = all.match(/The code for vault Juniper is ([A-Z0-9-]+)/)?.[1] ?? 'unknown';
     else if (/vaults Amber, Birch and Cedar/.test(last)) {
       const find = (l: string) => all.match(new RegExp(`The code for vault ${l} is ([A-Z0-9-]+)`))?.[1] ?? '';
@@ -277,6 +279,7 @@ export class MockServer {
       else cacheWrite = sysTokens;
       this.cacheSeen.add(key);
     } else if (cached && p.cache === 'fake-first') cacheRead = sysTokens;
+    if (!cached && p.autoCacheTools && body.tools) cacheWrite = 300;
     void promptText;
     const total = sysTokens + msgTokens + p.overhead + p.hiddenPrompt + (body.tools ? 300 : 0);
     const usage = {

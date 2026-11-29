@@ -25,15 +25,19 @@ export const billingCheck: Check = {
 
     // 1. Hidden prompt overhead.
     const base = ctx.facts.get('tokenizerBase') as { reported: number; content: number | null; tokenizer: string | null } | undefined;
+    const ratio0 = ctx.facts.get('tokenRatio') as { overall: number; english: number } | undefined;
+    const identity = ctx.results.get('identity')?.data.hiddenInstructions as { has: boolean | null; words: string | null } | undefined;
     let overhead: number | null = null;
     if (base) {
-      const content = base.content ?? Math.ceil(countSync('Reply with the single word OK.\n\n\n\n(end of text)') * 1.35);
+      const scale = Math.max(1, ratio0?.overall ?? 1.35);
+      const content = base.content ?? Math.ceil(countSync('Reply with the single word OK.\n\n\n\n(end of text)') * scale);
       overhead = base.reported - content;
       details.push(
         `A ${content}-token prompt was billed as ${fmtInt(base.reported)} input tokens: ${fmtInt(overhead)} tokens of formatting or added text${base.tokenizer ? ` (exact, ${base.tokenizer})` : ' (estimate)'}`,
       );
-      if (overhead > OVERHEAD_FAIL) {
-        signals.push({ topic: 'billing', direction: 'contradicts', strength: 'high', text: `About ${fmtInt(overhead)} hidden input tokens are added to every request` });
+      const quoted = identity?.has === true && identity.words ? ` (the model quotes it: "${identity.words.slice(0, 60)}…")` : '';
+      if (overhead > OVERHEAD_FAIL || (overhead > OVERHEAD_WARN && identity?.has === true)) {
+        signals.push({ topic: 'billing', direction: 'contradicts', strength: 'high', text: `A hidden prompt of about ${fmtInt(overhead)} tokens is added to every request${quoted}` });
       } else if (overhead > OVERHEAD_WARN) {
         signals.push({ topic: 'billing', direction: 'contradicts', strength: 'medium', text: `About ${fmtInt(overhead)} extra input tokens per request (an added system prompt?)` });
       } else {
@@ -47,20 +51,39 @@ export const billingCheck: Check = {
     if (sample && sample.output && sample.text && !sample.thinking) {
       const local = countSync(sample.text);
       ratio = sample.output / Math.max(1, local);
-      const exact = ep.info.tokenizer === 'o200k_base';
-      details.push(`Streamed reply: ${fmtInt(sample.output)} output tokens billed, ${fmtInt(local)} by local o200k count (×${ratio.toFixed(2)})`);
-      const limit = exact ? 1.1 : 2.0;
+      const exact = ep.info.tokenizer === 'o200k_base' && base?.tokenizer !== null;
+      // The tokenizer probes show how many tokens this endpoint bills per o200k token of English input;
+      // output text in the same language should come out at about the same rate.
+      const expected = exact ? 1 : Math.max(1, ratio0?.english ?? 1.35);
+      details.push(
+        `Streamed reply: ${fmtInt(sample.output)} output tokens billed, ${fmtInt(local)} by local o200k count (×${ratio.toFixed(2)}; English input is billed at ×${expected.toFixed(2)})`,
+      );
+      const limit = exact ? 1.1 : expected * 1.5;
       if (ratio > limit && sample.output - local > 20) {
         signals.push({ topic: 'billing', direction: 'contradicts', strength: exact ? 'high' : 'medium', text: `Output tokens look inflated: ×${ratio.toFixed(2)} the local count` });
       }
     } else if (sample?.thinking) details.push('Output check skipped: the reply included thinking tokens, which cannot be counted locally');
 
-    // 3. Usage problems from other checks.
+    // 3. Cache writes nobody asked for (Anthropic bills them at 1.25x the input price).
+    if (ep.protocol === 'anthropic') {
+      const unasked = ep.logs.filter((l) => !l.cacheRequested && (l.usage?.cacheWrite ?? 0) > 0);
+      if (unasked.length > 0) {
+        const tokens = unasked.reduce((a, l) => a + (l.usage?.cacheWrite ?? 0), 0);
+        signals.push({
+          topic: 'billing',
+          direction: 'contradicts',
+          strength: 'medium',
+          text: `${unasked.length} requests without cache_control were billed ${fmtInt(tokens)} cache-write tokens (1.25× input price)`,
+        });
+      }
+    }
+
+    // 4. Usage problems from other checks.
     for (const r of ctx.results.values()) {
       for (const s of r.signals) if (s.topic === 'billing' && r.id !== 'billing') signals.push(s);
     }
 
-    // 4. Price every request.
+    // 5. Price every request.
     const rows = ep.logs.filter((l) => l.usage);
     let total = 0;
     let priced = 0;

@@ -110,6 +110,7 @@ test('error shapes and contradictions', () => {
   assert.equal(errorShapeClue({ type: 'error', error: { type: 'invalid_request_error', message: 'x' } })!.points, 'anthropic');
   assert.equal(errorShapeClue({ error: { message: 'x', type: 'new_api_error' } })!.points, 'one-api/new-api');
   assert.equal(errorShapeClue({ error: { message: 'x', type: 'invalid_request_error', param: null, code: null } })!.points, 'openai');
+  assert.equal(errorShapeClue({ type: 'error', error: { type: '<nil>', message: 'x' } })!.points, 'relay');
   assert.equal(contradiction('anthropic', 'aws-bedrock'), null);
   assert.equal(contradiction('anthropic', 'deepseek'), 'high');
   assert.equal(contradiction('openai', 'azure-openai'), null);

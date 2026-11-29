@@ -77,6 +77,12 @@ export const tokenizerCheck: Check = {
     details.push(`Baseline prompt: ${fmtInt(totals.base)} input tokens`);
     details.push(`Deltas: ${Object.entries(deltas).map(([k, v]) => `${k} ${v}`).join(', ')}`);
 
+    // How many tokens this endpoint bills per o200k token, overall and for plain English (used by billing).
+    const o200k = candidates().find((c) => c.id === 'o200k_base');
+    if (o200k) {
+      const sum = (o: Record<string, number>) => Object.keys(deltas).reduce((a, k) => a + (o[k] ?? 0), 0);
+      ctx.facts.set('tokenRatio', { overall: sum(deltas) / Math.max(1, sum(o200k.deltas)), english: deltas.english / Math.max(1, o200k.deltas.english) });
+    }
     const negative = Object.values(deltas).some((d) => d <= 0);
     if (negative) {
       signals.push({ topic: 'billing', direction: 'contradicts', strength: 'medium', text: 'Input token counts are not consistent: adding text did not add tokens' });
@@ -120,6 +126,10 @@ export const tokenizerCheck: Check = {
     const expected = ep.info.tokenizer;
     const regTok = registry().tokenizers;
     const hitIsClaude = hit?.candidate.vendor === 'anthropic';
+
+    if (negative && !hit) {
+      return outcome('warn', 'medium', 'Input token counts are inconsistent: adding text did not always add tokens', details, signals, data);
+    }
 
     if (!claimedVendor) {
       const s = hit ? `Token counts match ${hit.candidate.label}` : 'Token counts match no known tokenizer';

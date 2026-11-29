@@ -129,6 +129,7 @@ export function errorShapeClue(json: unknown): Clue | null {
   const e = j.error as Record<string, unknown> | undefined;
   const type = typeof e?.type === 'string' ? e.type : null;
   if (type && /new_api|one_api|shell_api|veloera|done_hub/i.test(type)) return { points: 'one-api/new-api', text: `error type "${type}" comes from one-api/new-api style relay software` };
+  if (type === '<nil>') return { points: 'relay', text: 'error.type is "<nil>": the relay rebuilt the error body (a Go relay such as new-api)' };
   if (j.type === 'error' && e && typeof e.type === 'string') return { points: 'anthropic', text: `error body has the Anthropic shape (type "error", error.type "${e.type}")` };
   if (e && typeof e.message === 'string' && ('param' in e || 'code' in e)) return { points: 'openai', text: 'error body has the OpenAI shape (error.message/type/param/code)' };
   if (e && typeof e.message === 'string') return { points: 'other', text: 'error body has an error.message field' };

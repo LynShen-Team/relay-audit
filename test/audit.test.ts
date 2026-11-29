@@ -124,6 +124,15 @@ describe('fabricated cache numbers', () => {
   });
 });
 
+describe('cache writes nobody asked for', () => {
+  test('are reported by billing', async () => {
+    const { report } = await audit({ ...GENUINE_CLAUDE, autoCacheTools: true }, 'claude-opus-5-5', { only: ['tools'] });
+    const b = report.results.find((r) => r.id === 'billing')!;
+    assert.equal(b.status, 'warn', JSON.stringify(b));
+    assert.match(b.summary, /without cache_control/);
+  });
+});
+
 describe('deep checks', () => {
   test('pass on an honest endpoint', async () => {
     const { report } = await audit(GENUINE_CLAUDE, 'claude-opus-5-5', { only: ['max-output', 'context'], maxOutputTokens: 300, contextTokens: 3000 });

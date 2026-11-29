@@ -15,7 +15,9 @@ export function tamper(sig: string): string {
   return chars.join('');
 }
 
-const QUESTION = 'What is 17 multiplied by 24? Work it out step by step, then give the number.';
+// A question that needs some reasoning: adaptive thinking skips trivial ones and returns no thinking block.
+const QUESTION =
+  'A train leaves at 14:37 and travels 283 km at 71 km/h, waits 12 minutes, then travels 159 km at 53 km/h. At what time does it arrive? Give only the time.';
 
 export const thinkingCheck: Check = {
   id: 'thinking',
@@ -40,27 +42,33 @@ export const thinkingCheck: Check = {
     const signals: Signal[] = [];
     let mode = ep.info.thinking;
     const patchFor = (m: typeof mode) => (body: Record<string, unknown>) => {
-      if (m === 'adaptive' || m === null) body.thinking = { type: 'adaptive' };
-      else if (m === 'budget') body.thinking = { type: 'enabled', budget_tokens: 1024 };
-      // 'always': leave thinking at its default (on).
+      if (m === 'budget') body.thinking = { type: 'enabled', budget_tokens: 2048 };
+      else body.thinking = { type: 'adaptive' };
     };
-    const maxTokens = mode === 'budget' ? 2048 : 4096;
-    let first: Reply = await ep.ask({ check: 'thinking', label: 'question with thinking', messages: [{ role: 'user', content: QUESTION }], maxTokens, patch: patchFor(mode) });
-    if (!first.ok && mode === null && /thinking|adaptive/i.test(first.error ?? '')) {
+    const maxTokens = 8000;
+    const ask = (label: string, m: typeof mode) =>
+      ep.ask({ check: 'thinking', label, messages: [{ role: 'user', content: QUESTION }], maxTokens, patch: patchFor(m) });
+    let first: Reply = await ask('question with thinking', mode);
+    if (!first.ok && mode !== 'budget' && /thinking|adaptive/i.test(first.error ?? '')) {
       mode = 'budget';
-      first = await ep.ask({ check: 'thinking', label: 'question with thinking (budget)', messages: [{ role: 'user', content: QUESTION }], maxTokens: 2048, patch: patchFor(mode) });
+      first = await ask('question with thinking (budget)', mode);
     }
     if (!first.ok) return outcome('error', 'low', `thinking request failed: ${first.error}`);
+    if (!first.thinking.some((b) => b.type === 'thinking' && b.signature)) {
+      // Adaptive thinking may still decide not to think; one more try before judging.
+      const again = await ask('question with thinking, again', mode);
+      if (again.ok && again.thinking.some((b) => b.type === 'thinking' && b.signature)) first = again;
+    }
     const block = first.thinking.find((b) => b.type === 'thinking' && b.signature);
     if (!block || !block.signature) {
-      const strong = ep.info.thinking === 'always';
+      const unsigned = first.thinking.length > 0;
       signals.push({
         topic: 'model',
         direction: 'contradicts',
-        strength: strong ? 'medium' : 'low',
-        text: first.thinking.length > 0 ? 'Thinking blocks come back without a signature' : 'No thinking block in the response',
+        strength: unsigned ? 'medium' : 'low',
+        text: unsigned ? 'Thinking blocks come back without a signature' : 'No thinking block came back, so signatures could not be tested',
       });
-      return outcome('warn', strong ? 'medium' : 'low', first.thinking.length > 0 ? 'Thinking blocks have no signature' : 'No thinking block returned (thinking was requested)', details, signals, {
+      return outcome('warn', 'low', unsigned ? 'Thinking blocks have no signature' : 'No thinking block returned twice; signature not tested', details, signals, {
         blocks: first.content.map((b) => b.type),
       });
     }

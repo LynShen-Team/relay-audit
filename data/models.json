@@ -47,6 +47,7 @@
     { "match": "^o[134](-|$)", "vendor": "openai", "name": "OpenAI o-series", "tokenizer": "o200k_base", "context": null, "max_output": null, "logprobs": false, "reasoning": true },
     { "match": "^gpt-oss", "vendor": "openai", "name": "gpt-oss", "tokenizer": "o200k_base", "context": null, "max_output": null, "logprobs": null, "reasoning": true },
     { "match": "^(gpt-4|gpt-3\\.5)", "vendor": "openai", "name": "GPT-4 / GPT-3.5", "tokenizer": "cl100k_base", "context": null, "max_output": null, "logprobs": true, "reasoning": false },
+    { "match": "^(gpt-|chatgpt-)", "vendor": "openai", "name": "GPT", "tokenizer": null, "context": null, "max_output": null, "logprobs": null, "reasoning": null },
 
     { "match": "^deepseek", "vendor": "deepseek", "name": "DeepSeek", "tokenizer": "deepseek-v3", "context": null, "max_output": null },
     { "match": "^(qwen|qwq)", "vendor": "alibaba", "name": "Qwen", "tokenizer": "qwen3", "context": null, "max_output": null },

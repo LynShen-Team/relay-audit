@@ -63,7 +63,12 @@ export const cacheCheck: Check = {
     if (latency !== null) details.push(`Latency change on repeat: ${latency > 0 ? '+' : ''}${latency}%`);
     const data = { first: u1, repeat: u2, firstMs: r1.ms, repeatMs: r2.ms, latencyChangePct: latency, codeReturned: saw1 && saw2 };
 
-    if (read1 > 0) {
+    // A small first-request hit can be an added system prompt in front of ours being cached; only a hit
+    // covering much of our fresh prompt is impossible.
+    if (read1 > 0 && read1 < (u1?.promptTotal ?? 0) * 0.5) {
+      details.push(`First request read ${fmtInt(read1)} tokens from cache: a prefix in front of this prompt (an added system prompt?) is cached`);
+    }
+    if (read1 > 0 && read1 >= (u1?.promptTotal ?? 0) * 0.5) {
       signals.push({ topic: 'cache', direction: 'contradicts', strength: 'high', text: `Cache read of ${fmtInt(read1)} tokens reported on a prompt the endpoint had never seen` });
       signals.push({ topic: 'billing', direction: 'contradicts', strength: 'high', text: 'Cache numbers on the first request are made up' });
       return outcome('fail', 'high', `Reported a cache hit on a brand-new prompt (${fmtInt(read1)} tokens)`, details, signals, data);
@@ -73,7 +78,7 @@ export const cacheCheck: Check = {
       signals.push({ topic: 'cache', direction: 'contradicts', strength: 'medium', text: 'Responses have no cache fields at all' });
       return outcome('fail', 'medium', 'No cache fields in usage: caching not supported or not reported', details, signals, data);
     }
-    if (read2 === 0) {
+    if (read2 <= read1) {
       const strength: Strength = ep.protocol === 'anthropic' ? 'medium' : 'low';
       signals.push({ topic: 'cache', direction: 'contradicts', strength, text: 'Repeating the same prompt read nothing from cache' });
       const status: Status = ep.protocol === 'anthropic' ? 'fail' : 'warn';

@@ -97,7 +97,7 @@ export const protocolCheck: Check = {
     const bad = isA
       ? await ep.raw({ model: ep.model, max_tokens: 16, messages: [{ role: 'user', content: [{ type: 'not_a_block', text: 'hi' }] }] })
       : await ep.raw({ model: ep.model, max_tokens: 16, messages: [{ role: 'robot', content: 'hi' }] });
-    ep.logs.push({ check: 'protocol', label: 'invalid request', status: bad.status, ms: bad.ms, ttftMs: null, usage: null, requestId: null, cost: null, error: bad.status === 200 ? null : 'expected error' });
+    ep.logs.push({ check: 'protocol', label: 'invalid request', status: bad.status, ms: bad.ms, ttftMs: null, usage: null, requestId: null, cost: null, cacheRequested: false, error: bad.status === 200 ? null : 'expected error' });
     if (bad.status >= 200 && bad.status < 300) problems.push('an invalid request was accepted');
     else {
       const c = errorShapeClue(bad.json);
@@ -109,7 +109,7 @@ export const protocolCheck: Check = {
     const huge = 10_000_000;
     const big = await ep.raw(isA ? { model: ep.model, max_tokens: huge, messages: [{ role: 'user', content: 'Reply with OK.' }] } : { model: ep.model, max_tokens: huge, messages: [{ role: 'user', content: 'Reply with OK.' }] });
     const bigParsed = ep.parse(big, false);
-    ep.logs.push({ check: 'protocol', label: 'oversized max_tokens', status: big.status, ms: big.ms, ttftMs: null, usage: bigParsed.usage, requestId: null, cost: null, error: bigParsed.ok ? null : 'expected error' });
+    ep.logs.push({ check: 'protocol', label: 'oversized max_tokens', status: big.status, ms: big.ms, ttftMs: null, usage: bigParsed.usage, requestId: null, cost: null, cacheRequested: false, error: bigParsed.ok ? null : 'expected error' });
     const leak = bigParsed.ok ? null : parseLimitError(bigParsed.error ?? '');
     const limitData: Record<string, unknown> = { accepted: bigParsed.ok };
     if (bigParsed.ok) {
