@@ -1,0 +1,112 @@
+{
+  "probes_version": 1,
+  "note": "Token counts of data/probes.json. 'base' is the count of prefix+suffix; each delta is what one probe adds. Open tokenizers: scripts/tokenizer-reference.py. Measured references (closed tokenizers): scripts/measure-reference.mjs.",
+  "tokenizers": [
+    {
+      "id": "o200k_base",
+      "source": "tiktoken 0.12.0 (o200k_base)",
+      "base": 11,
+      "deltas": {
+        "english": 22,
+        "chinese": 30,
+        "code": 52,
+        "numbers": 42,
+        "symbols": 38,
+        "repeats": 15,
+        "multilingual": 27,
+        "url": 46
+      }
+    },
+    {
+      "id": "cl100k_base",
+      "source": "tiktoken 0.12.0 (cl100k_base)",
+      "base": 11,
+      "deltas": {
+        "english": 22,
+        "chinese": 48,
+        "code": 53,
+        "numbers": 42,
+        "symbols": 41,
+        "repeats": 15,
+        "multilingual": 47,
+        "url": 46
+      }
+    },
+    {
+      "id": "deepseek-v3",
+      "source": "huggingface.co/deepseek-ai/DeepSeek-V3.1@c0781d039fb7 tokenizer.json",
+      "base": 11,
+      "deltas": {
+        "english": 21,
+        "chinese": 20,
+        "code": 55,
+        "numbers": 42,
+        "symbols": 31,
+        "repeats": 15,
+        "multilingual": 36,
+        "url": 48
+      }
+    },
+    {
+      "id": "qwen3",
+      "source": "huggingface.co/Qwen/Qwen3-8B@b968826d9c46 tokenizer.json",
+      "base": 11,
+      "deltas": {
+        "english": 22,
+        "chinese": 29,
+        "code": 54,
+        "numbers": 74,
+        "symbols": 32,
+        "repeats": 15,
+        "multilingual": 34,
+        "url": 47
+      }
+    },
+    {
+      "id": "glm-4.6",
+      "source": "huggingface.co/zai-org/GLM-4.6@be72194883d9 tokenizer.json",
+      "base": 11,
+      "deltas": {
+        "english": 22,
+        "chinese": 23,
+        "code": 52,
+        "numbers": 52,
+        "symbols": 37,
+        "repeats": 15,
+        "multilingual": 30,
+        "url": 46
+      }
+    },
+    {
+      "id": "minimax-m2",
+      "source": "huggingface.co/MiniMaxAI/MiniMax-M2@2a6104622dd8 tokenizer.json",
+      "base": 11,
+      "deltas": {
+        "english": 21,
+        "chinese": 23,
+        "code": 52,
+        "numbers": 43,
+        "symbols": 32,
+        "repeats": 10,
+        "multilingual": 29,
+        "url": 45
+      }
+    },
+    {
+      "id": "kimi-k2",
+      "source": "huggingface.co/moonshotai/Kimi-K2-Instruct@fd1984e2b7a3 tiktoken.model",
+      "base": 11,
+      "deltas": {
+        "english": 22,
+        "chinese": 20,
+        "code": 52,
+        "numbers": 43,
+        "symbols": 39,
+        "repeats": 13,
+        "multilingual": 40,
+        "url": 45
+      }
+    }
+  ],
+  "measured": []
+}

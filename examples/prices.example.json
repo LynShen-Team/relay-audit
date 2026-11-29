@@ -1,0 +1,8 @@
+{
+  "note": "Example of the simple price format: USD per 1M tokens. Values are Anthropic list prices as published in November 2026; check the official pricing page before relying on them.",
+  "currency": "USD",
+  "models": {
+    "claude-opus-5-5": { "input": 4, "output": 20, "cache_read": 0.2, "cache_write": 5, "cache_write_1h": 8, "context_window": 1000000, "max_output": 128000 },
+    "claude-sonnet-5-5": { "input": 2, "output": 10, "cache_read": 0.1, "cache_write": 2.5, "cache_write_1h": 4, "context_window": 1000000, "max_output": 128000 }
+  }
+}

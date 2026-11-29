@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "note": "Fixed strings for the tokenizer fingerprint. Changing any byte here invalidates data/token-reference.json; bump the version and regenerate.",
+  "prefix": "Reply with the single word OK.\n\n",
+  "suffix": "\n\n(end of text)",
+  "probes": [
+    {
+      "id": "english",
+      "text": "The lighthouse keeper catalogued seventeen barometric anomalies before breakfast, then recalibrated the anemometer twice."
+    },
+    {
+      "id": "chinese",
+      "text": "灯塔看守人在早饭前记录了十七次气压异常，随后又把风速计重新校准了两遍。"
+    },
+    {
+      "id": "code",
+      "text": "fn main() {\n\t\tlet v: Vec<u64> = (1..=9).map(|x| x * x).collect(); // 平方表\n\t\tif v.len() != 9 { panic!(\"bad: {:?}\", v); }\n}"
+    },
+    {
+      "id": "numbers",
+      "text": "Invoice 2026-0419: 3.14159265358979, 0.000271828, 1234567890123, $98,765.43 (-12.5%)"
+    },
+    {
+      "id": "symbols",
+      "text": "🧪🦜🍣🛰️ ✓ ∑∫≈½ → ⟨ψ|φ⟩ ★☆ ©®™ ①②③"
+    },
+    {
+      "id": "repeats",
+      "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa||||||||||||||||        \t\t  end"
+    },
+    {
+      "id": "multilingual",
+      "text": "Привет, мир! こんにちは世界。안녕하세요 세계. Γειά σου Κόσμε. مرحبا بالعالم"
+    },
+    {
+      "id": "url",
+      "text": "https://api.example.com/v1/items?id=8f3a9c&sig=QmFzZTY0IGVuY29kZWQgdGVzdA%3D%3D#frag"
+    }
+  ]
+}

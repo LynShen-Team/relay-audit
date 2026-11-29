@@ -1,0 +1,63 @@
+{
+  "name": "relay-audit",
+  "version": "0.1.0",
+  "description": "Check whether an OpenAI- or Anthropic-compatible API endpoint (an API relay or proxy) really serves the model it claims: model fingerprints, prompt caching, tool calls, streaming and billing.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "relay-audit": "dist/src/cli.js"
+  },
+  "main": "dist/src/index.js",
+  "types": "dist/src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/src/index.d.ts",
+      "default": "./dist/src/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist/src",
+    "data",
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18.17"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && node scripts/run-tests.mjs",
+    "prepare": "npm run build"
+  },
+  "keywords": [
+    "llm",
+    "api",
+    "relay",
+    "proxy",
+    "openai",
+    "anthropic",
+    "claude",
+    "audit",
+    "tokenizer",
+    "prompt-caching",
+    "fingerprint"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/LynShen-Team/relay-audit.git"
+  },
+  "homepage": "https://github.com/LynShen-Team/relay-audit#readme",
+  "bugs": {
+    "url": "https://github.com/LynShen-Team/relay-audit/issues"
+  },
+  "dependencies": {
+    "js-tiktoken": "1.0.21"
+  },
+  "devDependencies": {
+    "@types/node": "20.19.43",
+    "typescript": "5.9.3"
+  }
+}
