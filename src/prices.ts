@@ -2,11 +2,8 @@ import { readFile } from 'node:fs/promises';
 import { normalizeModelId } from './data.js';
 import { ModelPrice, PriceRow, Usage } from './types.js';
 
-/**
- * Where prices come from when --prices is not given. Empty until the open price dataset
- * publishes a stable JSON URL; until then pass --prices <file-or-url>.
- */
-export const DEFAULT_PRICES_URL: string | null = null;
+/** Where prices come from when --prices is not given: the open llm-pricebook dataset (official list prices). */
+export const DEFAULT_PRICES_URL: string | null = 'https://lynshen-team.github.io/llm-pricebook/v1/models.json';
 
 export type PriceFormat = 'auto' | 'simple' | 'pricebook' | 'litellm';
 
@@ -79,14 +76,17 @@ function parsePricebook(doc: unknown, source: string): Map<string, ModelPrice> {
     collect(doc);
     if (Array.isArray(doc.providers)) doc.providers.forEach(collect);
   }
+  const today = new Date().toISOString().slice(0, 10);
   for (const m of models) {
     const id = typeof m.id === 'string' ? m.id : null;
     if (!id || !Array.isArray(m.prices)) continue;
-    const rows: PriceRow[] = [];
+    const rows: (PriceRow & { timed: boolean })[] = [];
     for (const p of m.prices) {
       if (!isObj(p)) continue;
       const tier = typeof p.tier === 'string' ? p.tier : 'standard';
       if (tier !== 'standard' || typeof p.region === 'string') continue;
+      if (typeof p.from === 'string' && p.from > today) continue;
+      if (typeof p.until === 'string' && p.until < today) continue;
       const input = n(p.input);
       const output = n(p.output);
       if (input === null || output === null) continue;
@@ -97,14 +97,18 @@ function parsePricebook(doc: unknown, source: string): Map<string, ModelPrice> {
         output,
         cacheRead: n(p.cache_read),
         cacheWrite: n(p.cache_write),
-        cacheWrite1h: n(p.cache_write_1h),
+        cacheWrite1h: n(p.cache_write_1h) ?? n(p.cache_write_long),
         inputLte: n(when.input_tokens_lte),
         inputGt: n(when.input_tokens_gt),
+        timed: 'time' in when,
       });
     }
+    // Rows limited to a time of day (peak/off-peak) come after the unconditional ones.
+    rows.sort((a, b) => Number(a.timed) - Number(b.timed));
     if (rows.length === 0) continue;
     const aliases = Array.isArray(m.aliases) ? m.aliases.filter((a): a is string => typeof a === 'string') : [];
-    add(map, [id, ...aliases], { model: id, rows, context: n(m.context_window), maxOutput: n(m.max_output), source });
+    const keys = [id, ...aliases, ...(typeof m.key === 'string' ? [m.key] : [])];
+    add(map, keys, { model: id, rows: rows.map(({ timed, ...r }) => (void timed, r)), context: n(m.context_window), maxOutput: n(m.max_output), source });
   }
   return map;
 }

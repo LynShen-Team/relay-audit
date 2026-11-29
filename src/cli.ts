@@ -40,7 +40,8 @@ Checks
   --list                  List the checks and what each one shows
 
 Cost
-  --prices <file|url>     Price table (JSON: simple, pricebook or litellm format)
+  --prices <file|url>     Price table (JSON: simple, pricebook or litellm format);
+                          default: the open llm-pricebook list; "none" to skip
   --prices-format <f>     auto | simple | pricebook | litellm
   --price-scale <x>       Multiply list prices, e.g. 0.6 for a relay that charges 60%
   --dry-run               Print the plan and estimated cost, send nothing
@@ -184,7 +185,7 @@ async function main(): Promise<number> {
     deep: a.deep === true,
     only: list(a.only),
     skip: list(a.skip),
-    prices: a.prices,
+    prices: ((p) => (p === undefined ? undefined : p === 'none' ? null : p))(a.prices ?? process.env.RELAY_AUDIT_PRICES),
     pricesFormat,
     priceScale,
     contextTokens: intOpt(a['context-tokens'], '--context-tokens'),
@@ -238,7 +239,7 @@ async function main(): Promise<number> {
     fail(`${(e as Error).message}`);
   }
   if (report.aborted) {
-    if (!a['dry-run']) out(`Stopped: ${report.aborted}.`);
+    out(a['dry-run'] ? 'Dry run: nothing was sent.' : `Stopped: ${report.aborted}.`);
     return a['dry-run'] ? 0 : 2;
   }
   out('');

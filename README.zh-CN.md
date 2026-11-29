@@ -19,14 +19,14 @@ export RELAY_AUDIT_KEY=sk-...
 # 2. 跑默认检查（便宜：大约 25 个短请求）
 npx github:LynShen-Team/relay-audit --base-url https://api.example.com --model claude-opus-5-5
 
-# 3. 可选：给出单价估算费用，保存报告
+# 3. 可选：保存报告
 npx github:LynShen-Team/relay-audit --base-url https://api.example.com --model gpt-4o \
-  --prices ./prices.json --json report.json --md report.md
+  --json report.json --md report.md
 ```
 
 - 协议按模型名判断：`claude-*` 走 Anthropic Messages API（`/v1/messages`），其他走 OpenAI Chat Completions（`/v1/chat/completions`）。可以用 `--protocol anthropic|openai` 指定。
 - base URL 结尾没有版本号（`/v1`、`/v4` 等）时会自动补 `/v1`。
-- 发出任何请求之前，先打印计划：请求数、token 数，给了 `--prices` 时还有预计花费。`--dry-run` 只打印计划。
+- 发出任何请求之前，先打印计划：请求数、token 数，以及按官方标价算的预计花费。`--dry-run` 只打印计划。
 - 要花钱的检查（长输出、长上下文）只在加 `--deep` 时运行，而且会先问你。
 
 下面是对测试里模拟的「不老实中转」跑出来的结果（拿 GPT 冒充 Claude，偷偷加了系统提示词，没有缓存，流式是假的）：
@@ -99,7 +99,7 @@ Verdict
 | `--only <ids>` / `--skip <ids>` | 选择检查项，例如 `--only tokenizer,thinking` |
 | `--max-output <n>` / `--context-tokens <n>` | deep 检查的目标 |
 | `--reference-key-env <NAME>` | 存 Anthropic **官方** key 的环境变量，只用来调免费的 `count_tokens` 拿 Claude 的标准计数 |
-| `--prices <file\|url>` / `--prices-format` | 单价表和格式（见下文） |
+| `--prices <file\|url\|none>` / `--prices-format` | 单价表和格式（默认用开源 llm-pricebook 价格表，见下文） |
 | `--price-scale <x>` | 标价乘以一个系数，例如中转按六折收费就填 `0.6` |
 | `--json <file>` / `--md <file>` | 保存完整报告 |
 | `--dry-run` | 只打印计划和估价 |
@@ -111,7 +111,7 @@ Verdict
 
 ## 单价
 
-估算费用和逐请求费用需要单价表，用 `--prices` 传 JSON 文件或网址。自动识别三种格式：
+默认单价来自开源的 [llm-pricebook](https://github.com/LynShen-Team/llm-pricebook) 官方标价数据集（`https://lynshen-team.github.io/llm-pricebook/v1/models.json`），每次运行取一次；取不到时照常运行，只是没有费用估算。要用别的单价表，传 `--prices <文件或网址>`（或设置 `RELAY_AUDIT_PRICES`）；`--prices none` 不用单价。自动识别三种格式：
 
 - **simple**：`{"currency": "USD", "models": {"<模型>": {"input": 4, "output": 20, "cache_read": 0.2, "cache_write": 5}}}`，单位是每百万 token。示例见 [examples/prices.example.json](examples/prices.example.json)。
 - **pricebook**：`{"models": [{"id", "aliases", "prices": [{"currency", "input", "output", "cache_read", "cache_write", "when": {"input_tokens_lte"}}]}]}`（或按厂商分组、每组带 `models` 的列表），即开源大模型价格数据集的结构；按提示词长度分档的价格会逐个请求套用。

@@ -19,14 +19,14 @@ export RELAY_AUDIT_KEY=sk-...
 # 2. Run the default checks (cheap: about 25 short requests)
 npx github:LynShen-Team/relay-audit --base-url https://api.example.com --model claude-opus-5-5
 
-# 3. Optional: prices for a cost estimate, reports to keep
+# 3. Optional: keep the reports
 npx github:LynShen-Team/relay-audit --base-url https://api.example.com --model gpt-4o \
-  --prices ./prices.json --json report.json --md report.md
+  --json report.json --md report.md
 ```
 
 - The protocol follows the model name: `claude-*` uses the Anthropic Messages API (`/v1/messages`), everything else the OpenAI Chat Completions API (`/v1/chat/completions`). Override with `--protocol anthropic|openai`.
 - `/v1` is appended to the base URL unless it already ends in a version (`/v1`, `/v4`, ...).
-- Before sending anything it prints the plan: number of requests, tokens and, with `--prices`, the expected cost. `--dry-run` stops there.
+- Before sending anything it prints the plan: number of requests, tokens and the expected cost at official list prices. `--dry-run` stops there.
 - Checks that cost real money (long output, long context) only run with `--deep`, and ask for confirmation.
 
 Output against the dishonest relay simulated in the test suite (a GPT model sold as Claude, with a hidden system prompt, no caching and a buffered stream):
@@ -99,7 +99,7 @@ Every check reports a result (pass, warn, fail, info, skipped) and a confidence.
 | `--only <ids>` / `--skip <ids>` | Choose checks, e.g. `--only tokenizer,thinking` |
 | `--max-output <n>` / `--context-tokens <n>` | Targets for the deep checks |
 | `--reference-key-env <NAME>` | Variable holding an **official** Anthropic key, used only for free `count_tokens` calls that give exact Claude reference counts |
-| `--prices <file\|url>` / `--prices-format` | Price table and its format (see below) |
+| `--prices <file\|url\|none>` / `--prices-format` | Price table and its format (default: the open llm-pricebook list; see below) |
 | `--price-scale <x>` | Multiply list prices, e.g. `0.6` for a relay that charges 60% |
 | `--json <file>` / `--md <file>` | Save the full report |
 | `--dry-run` | Print plan and estimate only |
@@ -111,7 +111,7 @@ Exit status: `0` nothing failed, `1` at least one check or verdict failed, `2` t
 
 ## Prices
 
-The cost estimate and per-request costs need a price table. Pass a JSON file or URL with `--prices`. Three formats are recognized automatically:
+By default prices come from the open [llm-pricebook](https://github.com/LynShen-Team/llm-pricebook) dataset of official list prices (`https://lynshen-team.github.io/llm-pricebook/v1/models.json`), fetched once per run; if it cannot be reached the run continues without a cost estimate. Use `--prices <file|url>` for another table (or set `RELAY_AUDIT_PRICES`), and `--prices none` to skip prices. Three formats are recognized automatically:
 
 - **simple**: `{"currency": "USD", "models": {"<model>": {"input": 4, "output": 20, "cache_read": 0.2, "cache_write": 5}}}`, prices per 1M tokens. See [examples/prices.example.json](examples/prices.example.json).
 - **pricebook**: `{"models": [{"id", "aliases", "prices": [{"currency", "input", "output", "cache_read", "cache_write", "when": {"input_tokens_lte"}}]}]}` (or a list of providers with `models`), the layout used by the open LLM price dataset; tiered prices by prompt size are applied per request.

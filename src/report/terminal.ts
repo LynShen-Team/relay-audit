@@ -14,11 +14,12 @@ export function header(s: Style, r: Pick<Report, 'target' | 'tool'>): string {
 
 export function planText(s: Style, p: PlanSummary): string {
   const lines: string[] = [];
-  const money = p.cost !== null && p.currency ? `≈ ${formatMoney(p.cost, p.currency)}` : 'cost unknown (no --prices)';
+  const money = p.cost !== null && p.currency ? `≈ ${formatMoney(p.cost, p.currency)}` : p.priceSource ? 'cost unknown (model not in price list)' : 'cost unknown (no prices)';
   lines.push(
     `${paint(s, 'bold', 'Plan')}   ${p.checks.length} checks, ~${p.requests} requests, ~${p.inputTokens.toLocaleString('en-US')} input + ${p.outputTokens.toLocaleString('en-US')} output tokens, ${money}`,
   );
   if (p.priceSource) lines.push(`       prices: ${p.priceModel ? `${p.priceModel} from ` : 'no entry for this model in '}${p.priceSource}`);
+  if (p.priceNote) lines.push(`       ${p.priceNote}`);
   for (const c of p.checks.filter((x) => x.deep)) {
     lines.push(`       ${paint(s, 'yellow', 'deep')}: ${c.title} (~${c.plan.inputTokens.toLocaleString('en-US')} in / ${c.plan.outputTokens.toLocaleString('en-US')} out)`);
   }

@@ -172,6 +172,39 @@ test('price formats: simple, pricebook with tiers, litellm', () => {
   assert.equal(lp.rows[0].cacheRead, 1.25);
 });
 
+test('published pricebook records: long cache writes, dated and time-of-day rows, keys', () => {
+  const t = parsePrices(
+    {
+      version: 1,
+      unit: 'per 1M tokens',
+      models: [
+        {
+          key: 'example/m-1',
+          provider: 'example',
+          id: 'm-1',
+          aliases: [],
+          context_window: 1000000,
+          max_output: 64000,
+          prices: [
+            { tier: 'standard', region: null, currency: 'CNY', input: 2, output: 8, cache_read: 0.5, cache_write: null, cache_write_long: 4, when: { time: 'peak' }, from: null, until: null },
+            { tier: 'standard', region: null, currency: 'CNY', input: 1, output: 4, cache_read: 0.25, cache_write: null, cache_write_long: null, when: null, from: null, until: null },
+            { tier: 'standard', region: null, currency: 'CNY', input: 9, output: 9, when: null, from: '2999-01-01', until: null },
+            { tier: 'standard', region: 'intl', currency: 'USD', input: 0.3, output: 1.2, when: null },
+          ],
+        },
+      ],
+    },
+    'book',
+  );
+  const p = findPrice(t, 'example/m-1')!;
+  assert.ok(p);
+  assert.equal(p.rows.length, 2);
+  assert.equal(p.rows[0].input, 1, 'unconditional row first');
+  assert.equal(p.rows[0].currency, 'CNY');
+  assert.equal(p.rows[1].cacheWrite1h, 4);
+  assert.equal(p.maxOutput, 64000);
+});
+
 test('model verdict combines evidence', () => {
   assert.equal(modelVerdict('m', [{ topic: 'model', direction: 'contradicts', strength: 'high', text: 'a' }, { topic: 'model', direction: 'supports', strength: 'high', text: 'b' }]).status, 'fail');
   assert.equal(modelVerdict('m', [{ topic: 'model', direction: 'supports', strength: 'high', text: 'b' }]).status, 'pass');

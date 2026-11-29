@@ -13,7 +13,7 @@ function run(args: string[], env: Record<string, string> = {}): Promise<{ code: 
   return new Promise((resolve) => {
     const base = { ...process.env };
     for (const k of ['RELAY_AUDIT_KEY', 'RELAY_AUDIT_BASE_URL', 'RELAY_AUDIT_MODEL', 'ANTHROPIC_API_KEY', 'OPENAI_API_KEY']) delete base[k];
-    execFile(process.execPath, [CLI, ...args], { env: { ...base, NO_COLOR: '1', ...env }, timeout: 60_000 }, (err, stdout, stderr) => {
+    execFile(process.execPath, [CLI, ...args], { env: { ...base, NO_COLOR: '1', RELAY_AUDIT_PRICES: 'none', ...env }, timeout: 60_000 }, (err, stdout, stderr) => {
       const code = err ? ((err as NodeJS.ErrnoException & { code?: number }).code as unknown as number) ?? 1 : 0;
       resolve({ code: typeof code === 'number' ? code : 1, stdout, stderr });
     });

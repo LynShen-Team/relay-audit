@@ -54,6 +54,8 @@ export interface PlanSummary {
   currency: string | null;
   priceSource: string | null;
   priceModel: string | null;
+  /** Why there is no price, when the default price list could not be loaded. */
+  priceNote: string | null;
   deepOff: boolean;
 }
 
@@ -108,6 +110,7 @@ export function estimate(ctx: RunContext, checks: Check[], deepOff: boolean): Pl
     currency: null,
     priceSource: ctx.prices?.source ?? null,
     priceModel: ctx.price?.model ?? null,
+    priceNote: null,
     deepOff,
   };
   for (const c of checks) {
@@ -155,8 +158,17 @@ export async function runAudit(o: AuditOptions): Promise<Report> {
   });
 
   let prices: PriceTable | null = null;
+  let priceNote: string | null = null;
   const priceWhere = o.prices === undefined ? DEFAULT_PRICES_URL : o.prices;
-  if (priceWhere) prices = await loadPrices(priceWhere, o.pricesFormat ?? 'auto', o.fetchImpl);
+  if (priceWhere) {
+    try {
+      prices = await loadPrices(priceWhere, o.pricesFormat ?? 'auto', o.fetchImpl);
+    } catch (e) {
+      // An explicit --prices must work; the default list is a convenience and may be unreachable.
+      if (o.prices !== undefined) throw new AuditError((e as Error).message);
+      priceNote = `default price list unavailable (${(e as Error).message}); pass --prices <file>`;
+    }
+  }
   const price: ModelPrice | null = prices ? findPrice(prices, o.model) : null;
 
   const ctx: RunContext = {
@@ -179,6 +191,7 @@ export async function runAudit(o: AuditOptions): Promise<Report> {
   const checks = selectChecks(o);
   const deepOff = !o.deep && !(o.only ?? []).some((id) => ALL_CHECKS.find((c) => c.id === id)?.deep);
   const plan = estimate(ctx, checks, deepOff);
+  plan.priceNote = priceNote;
   const report: Report = {
     tool: { name: 'relay-audit', version: VERSION },
     startedAt: new Date(started).toISOString(),

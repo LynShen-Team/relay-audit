@@ -163,6 +163,23 @@ describe('prices and plan', () => {
     assert.ok(report.requests.every((q) => q.usage === null || q.cost !== null));
   });
 
+  test('an unreachable default price list does not stop the run', async () => {
+    const offline: typeof fetch = (input, init) =>
+      String(input).startsWith('https://') ? Promise.reject(new Error('offline')) : fetch(input, init);
+    let note: string | null = null;
+    const { report } = await audit(GENUINE_CLAUDE, 'claude-opus-5-5', {
+      prices: undefined,
+      fetchImpl: offline,
+      only: ['identity'],
+      confirm: async (plan) => {
+        note = plan.priceNote;
+        return true;
+      },
+    });
+    assert.match(String(note), /default price list unavailable/);
+    assert.equal(report.results.find((r) => r.id === 'identity')?.status, 'pass');
+  });
+
   test('a declined plan sends nothing', async () => {
     const { report, server } = await audit(GENUINE_CLAUDE, 'claude-opus-5-5', { confirm: async () => false });
     assert.equal(report.aborted, 'cancelled before any request');
