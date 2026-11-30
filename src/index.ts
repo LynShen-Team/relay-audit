@@ -7,7 +7,7 @@ import { loadTokenizers } from './tokens.js';
 import { CheckResult, ModelPrice, Plan, Protocol, RequestLog } from './types.js';
 import { Verdict, verdicts } from './verdict.js';
 
-export const VERSION = '0.1.0';
+export const VERSION = '0.1.1';
 
 export interface AuditOptions {
   baseUrl: string;
