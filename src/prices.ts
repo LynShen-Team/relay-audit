@@ -100,7 +100,8 @@ function parsePricebook(doc: unknown, source: string): Map<string, ModelPrice> {
         cacheWrite1h: n(p.cache_write_1h) ?? n(p.cache_write_long),
         inputLte: n(when.input_tokens_lte),
         inputGt: n(when.input_tokens_gt),
-        timed: 'time' in when,
+        // Rows tied to a time of day, a thinking mode or an output band rank after unconditional ones.
+        timed: ['time', 'mode', 'output_tokens_gt', 'output_tokens_lte'].some((k) => when[k] !== undefined && when[k] !== null),
       });
     }
     // Rows limited to a time of day (peak/off-peak) come after the unconditional ones.
