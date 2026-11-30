@@ -30,13 +30,21 @@ HF = "https://huggingface.co/{repo}/resolve/{rev}/{file}"
 
 # (id, label, family, repo, revision, file)
 HF_TOKENIZERS = [
+    ("deepseek-v4", "DeepSeek-V4 tokenizer", "deepseek", "deepseek-ai/DeepSeek-V4.1-Flash", "main", "tokenizer.json"),
     ("deepseek-v3", "DeepSeek-V3 tokenizer", "deepseek", "deepseek-ai/DeepSeek-V3.1", "main", "tokenizer.json"),
+    ("qwen3.8", "Qwen3.8 tokenizer", "qwen", "Qwen/Qwen3.8-27B", "main", "tokenizer.json"),
     ("qwen3", "Qwen3 tokenizer", "qwen", "Qwen/Qwen3-8B", "main", "tokenizer.json"),
+    ("glm-5.3", "GLM-5.3 tokenizer", "zhipu", "zai-org/GLM-5.3", "main", "tokenizer.json"),
     ("glm-4.6", "GLM-4.6 tokenizer", "zhipu", "zai-org/GLM-4.6", "main", "tokenizer.json"),
+    ("minimax-m3", "MiniMax-M3 tokenizer", "minimax", "MiniMaxAI/MiniMax-M3", "main", "tokenizer.json"),
     ("minimax-m2", "MiniMax-M2 tokenizer", "minimax", "MiniMaxAI/MiniMax-M2", "main", "tokenizer.json"),
 ]
 
-KIMI = ("kimi-k2", "Kimi K2 tokenizer", "moonshot", "moonshotai/Kimi-K2-Instruct", "main", "tiktoken.model")
+# Kimi ships tiktoken BPE files; K2 and K3 use the same split pattern (tokenization_kimi.py).
+KIMIS = [
+    ("kimi-k3", "Kimi K3 tokenizer", "moonshot", "moonshotai/Kimi-K3.1-Pro", "main", "tiktoken.model"),
+    ("kimi-k2", "Kimi K2 tokenizer", "moonshot", "moonshotai/Kimi-K2-Instruct", "main", "tiktoken.model"),
+]
 
 # From tokenization_kimi.py in moonshotai/Kimi-K2-Instruct.
 KIMI_PATTERN = "|".join(
@@ -98,12 +106,12 @@ def main() -> int:
         row = counts(lambda s: tok.encode(s, add_special_tokens=False).ids, probes)
         out.append({"id": tid, "source": f"huggingface.co/{repo}@{commit[:12]} {file}", **row})
 
-    tid, label, family, repo, rev, file = KIMI
-    path, commit = fetch(repo, rev, file, cache)
-    ranks = load_tiktoken_bpe(str(path))
-    kenc = tiktoken.Encoding(name="kimi-k2", pat_str=KIMI_PATTERN, mergeable_ranks=ranks, special_tokens={})
-    row = counts(lambda s: kenc.encode(s, disallowed_special=()), probes)
-    out.append({"id": tid, "source": f"huggingface.co/{repo}@{commit[:12]} {file}", **row})
+    for tid, label, family, repo, rev, file in KIMIS:
+        path, commit = fetch(repo, rev, file, cache)
+        ranks = load_tiktoken_bpe(str(path))
+        kenc = tiktoken.Encoding(name=tid, pat_str=KIMI_PATTERN, mergeable_ranks=ranks, special_tokens={})
+        row = counts(lambda s, e=kenc: e.encode(s, disallowed_special=()), probes)
+        out.append({"id": tid, "source": f"huggingface.co/{repo}@{commit[:12]} {file}", **row})
 
     json.dump({"probes_version": probes["version"], "tokenizers": out}, sys.stdout, ensure_ascii=False, indent=2)
     sys.stdout.write("\n")

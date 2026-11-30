@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { tamper } from '../src/checks/thinking.js';
-import { identified, matchDeltas } from '../src/checks/tokenizer.js';
+import { bestMatch, matchDeltas } from '../src/checks/tokenizer.js';
 import { lookupModel, normalizeModelId, probeSet, referenceFile, vendorFromText } from '../src/data.js';
 import { anthropicUsage, apiRoot, openaiUsage } from '../src/endpoint.js';
 import { contradiction, errorShapeClue, parseLimitError } from '../src/fingerprints.js';
@@ -47,7 +47,9 @@ test('model ids are normalized and looked up', () => {
   assert.equal(opus.maxOutput, 128000);
   assert.equal(lookupModel('claude-opus-5').name, 'Claude Opus 5');
   assert.equal(lookupModel('gpt-4o-mini').tokenizer, 'o200k_base');
-  assert.equal(lookupModel('deepseek-chat').tokenizer, 'deepseek-v3');
+  assert.equal(lookupModel('deepseek-chat').tokenizer, 'deepseek-v4');
+  assert.equal(lookupModel('glm-5.3').tokenizer, 'glm-5.3');
+  assert.equal(lookupModel('gpt-6-astra').vendor, 'openai');
   assert.equal(lookupModel('some-unknown-model').vendor, null);
   assert.equal(vendorFromText('Anthropic'), 'anthropic');
   assert.equal(vendorFromText('I was trained by OpenAI.'), 'openai');
@@ -67,16 +69,15 @@ test('bundled o200k/cl100k reference counts agree with js-tiktoken', async () =>
   }
 });
 
-test('every pair of reference tokenizers is distinguishable', () => {
+test('every reference tokenizer is recognized as itself', () => {
   const cands = candidates();
   for (const c of cands) {
-    const hits = identified(matchDeltas(c.deltas, cands));
-    assert.deepEqual(
-      hits.map((h) => h.candidate.id),
-      [c.id],
-      `${c.id} should only match itself`,
-    );
+    const hit = bestMatch(matchDeltas(c.deltas, cands));
+    assert.equal(hit?.candidate.id, c.id, `${c.id} should be recognized as itself`);
   }
+  // Identical tokenizers are merged into one candidate.
+  const ds = cands.find((c) => c.ids.includes('deepseek-v4'))!;
+  assert.ok(ds.ids.includes('deepseek-v3'));
 });
 
 test('usage is normalized for both protocols', () => {

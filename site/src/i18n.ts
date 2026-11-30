@@ -13,7 +13,7 @@ export const T = {
     scan: {
       claims: 'claims',
       probing: 'Billing 8 known strings',
-      comparing: 'Matching 7 known tokenizers',
+      comparing: 'Matching 9 known tokenizers',
       verdict: 'Likely NOT Claude',
       match: 'OpenAI o200k · 8 of 8 exact',
     },
@@ -60,7 +60,7 @@ export const T = {
       kicker: '05 · Everything it checks',
       title: 'Eleven checks. Each with a confidence.',
       items: [
-        ['Tokenizer fingerprint', 'Exact token deltas against 7 known tokenizers.', 'strong'],
+        ['Tokenizer fingerprint', 'Exact token deltas against 9 known tokenizers, DeepSeek-V4 and GLM-5.3 included.', 'strong'],
         ['Thinking signature', 'A changed signature must be refused upstream.', 'strong'],
         ['Upstream errors', 'An impossible max_tokens reveals the real limit and model.', 'strong'],
         ['Prompt caching', 'Fresh 5k-token prompt twice: the repeat must read cache.', 'format'],
@@ -92,7 +92,7 @@ export const T = {
     scan: {
       claims: '声称是',
       probing: '计费 8 段已知文字',
-      comparing: '比对 7 种已知分词器',
+      comparing: '比对 9 种已知分词器',
       verdict: '很可能不是 Claude',
       match: 'OpenAI o200k · 8/8 完全一致',
     },
@@ -139,7 +139,7 @@ export const T = {
       kicker: '05 · 全部检查项',
       title: '11 项检查，每项都标可信度。',
       items: [
-        ['分词指纹', '与 7 种已知分词器逐项精确比对。', 'strong'],
+        ['分词指纹', '与 9 种已知分词器逐项精确比对，含 DeepSeek-V4、GLM-5.3。', 'strong'],
         ['思考签名', '改过的签名必须被上游拒绝。', 'strong'],
         ['上游报错', '一个不可能的 max_tokens，报错会说出真实上限和模型。', 'strong'],
         ['提示词缓存', '同一个 5k token 提示词发两次，第二次必须读缓存。', 'format'],

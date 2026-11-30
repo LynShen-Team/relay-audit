@@ -43,6 +43,8 @@ export function estimateTokens(text: string, factor = 1): number {
 
 export interface Candidate {
   id: string;
+  /** Tokenizer ids this candidate stands for: identical tokenizers are merged (e.g. DeepSeek-V3 and V4). */
+  ids: string[];
   label: string;
   vendor: string | null;
   source: string;
@@ -62,6 +64,7 @@ export function candidates(): Candidate[] {
   }
   const fromRef = (t: TokenizerReference, measured: boolean): Candidate => ({
     id: measured ? `measured:${t.model ?? t.id}` : t.id,
+    ids: [measured ? `measured:${t.model ?? t.id}` : t.id],
     label: measured ? `${t.model ?? t.id} (measured)` : reg.tokenizers[t.id]?.label ?? t.id,
     vendor: measured ? (t.model?.startsWith('claude') ? 'anthropic' : null) : reg.tokenizers[t.id]?.vendor ?? null,
     source: t.source,
@@ -69,7 +72,16 @@ export function candidates(): Candidate[] {
     base: t.base,
     deltas: t.deltas,
   });
-  return [...ref.tokenizers.map((t) => fromRef(t, false)), ...ref.measured.map((t) => fromRef(t, true))];
+  // Tokenizers that give identical counts on every probe cannot be told apart: merge them into one candidate.
+  const merged: Candidate[] = [];
+  for (const c of ref.tokenizers.map((t) => fromRef(t, false))) {
+    const twin = merged.find((m) => m.vendor === c.vendor && m.base === c.base && JSON.stringify(m.deltas) === JSON.stringify(c.deltas));
+    if (twin) {
+      twin.ids.push(c.id);
+      twin.label = `${twin.label} / ${c.label}`;
+    } else merged.push(c);
+  }
+  return [...merged, ...ref.measured.map((t) => fromRef(t, true))];
 }
 
 /** Probe prompts in a fixed order: index 0 is the baseline (no probe). */

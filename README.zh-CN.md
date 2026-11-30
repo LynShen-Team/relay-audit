@@ -20,7 +20,7 @@ export RELAY_AUDIT_KEY=sk-...
 npx github:LynShen-Team/relay-audit --base-url https://api.example.com --model claude-opus-5-5
 
 # 3. 可选：保存报告
-npx github:LynShen-Team/relay-audit --base-url https://api.example.com --model gpt-4o \
+npx github:LynShen-Team/relay-audit --base-url https://api.example.com --model gpt-6-astra \
   --json report.json --md report.md
 ```
 
@@ -72,7 +72,7 @@ Verdict
 
 | 检查 | 证明什么 | 局限 |
 |---|---|---|
-| **分词指纹**（`tokenizer`） | 发一个基准提示词，再发 8 个各多加一段已知文字的版本（英文、中文、代码、数字、表情、重复字符、其他文字、网址），读出每次计费的输入 token 数。这 8 个差值就是分词器的指纹，拿去和 OpenAI o200k/cl100k、公开的 DeepSeek-V3、Qwen、GLM-4.5/4.6、Kimi K2、MiniMax-M2 分词器，以及在官方 API 上实测的 Claude 计数比对。和另一个分词器完全吻合，是本工具能给出的最强证据。 | 只能认出分词器，认不出具体型号：GPT-4o 和 GPT-4o mini、同一代的 Claude 模型看起来一样。Claude 的分词器没有公开，所以只有拿到官方计数时才能「确认」是 Claude（`--reference-key-env`，免费）；没有的话只能排除所有已知的非 Claude 分词器。 |
+| **分词指纹**（`tokenizer`） | 发一个基准提示词，再发 8 个各多加一段已知文字的版本（英文、中文、代码、数字、表情、重复字符、其他文字、网址），读出每次计费的输入 token 数。这 8 个差值就是分词器的指纹，拿去和 OpenAI o200k/cl100k、公开的 DeepSeek-V3/V4、Qwen3 和 Qwen3.8、GLM-4.6 和 GLM-5.3、Kimi K2/K3、MiniMax-M2/M3 分词器，以及在官方 API 上实测的 Claude 计数比对。和另一个分词器完全吻合，是本工具能给出的最强证据。 | 只能认出分词器，认不出具体型号：GPT-4o 和 GPT-4o mini、DeepSeek V3 和 V4、同一代的 Claude 模型看起来一样。GPT-6 和 Gemini 没有公开分词器，对它们只有「和别家分词器吻合」才说明问题。Claude 的分词器没有公开，所以只有拿到官方计数时才能「确认」是 Claude（`--reference-key-env`，免费）；没有的话只能排除所有已知的非 Claude 分词器。 |
 | **思考签名**（`thinking`） | Claude 给每个思考块签名，Anthropic 的 API（Amazon Bedrock、Google Vertex AI 上也一样）会拒绝签名被改过的回放。检查先原样回放一次（应当成功），再改掉签名里 8 个字符回放一次（应当报签名错误）。格式转换器后面换成别的模型，造不出 Anthropic 认可的签名。 | 只适用于 Anthropic 协议的 Claude 模型。改过的签名被接受，说明上游不是 Anthropic，或者中转把历史里的思考块删掉了；本检查分不清是哪一种。 |
 | **协议细节**（`protocol`） | 响应 id 的格式、透传的上游响应头和 usage 字段、响应里的模型名、停止原因（`max_tokens`、停止序列）、非法请求的错误体，以及 `max_tokens: 10000000` 的报错。官方 API 会拒绝这个请求并说出真实的输出上限，Anthropic 的报错还会写出真实的模型名。这些错误请求在生成之前就被拒绝，不花钱。 | id、响应头、报错都容易改写，所以「一致」只是弱证据，「不一致」才有说服力。识别出上游是 Amazon Bedrock、Google Vertex AI 或 Azure 时会写出来，这本身不是问题。 |
 | **自报身份**（`identity`） | 问模型是谁训练的、叫什么、知识截止时间，以及它有没有看到你没发过的指令。 | 弱证据。系统提示词能让任何模型自称 Claude，很多开源模型也会认错自己。 |
@@ -137,14 +137,14 @@ Verdict
 
 **中转通过了，就说明它老实吗？** 只说明运行那一刻，这些测试没有发现掉包。中转可能按时间或负载换线路；隔一段时间再跑，并把计费数字和账单对一对。
 
-**自部署或其他厂商的模型能测吗？** 协议、缓存、工具、流式和计费检查都能用。分词检查认得 DeepSeek、Qwen、GLM、Kimi 和 MiniMax 的分词器，比如号称「glm-4.6」其实是 Qwen 的接口会被抓出来。
+**自部署或其他厂商的模型能测吗？** 协议、缓存、工具、流式和计费检查都能用。分词检查认得 DeepSeek、Qwen、GLM、Kimi 和 MiniMax 的分词器，比如号称「glm-5.3」其实是 Qwen 的接口会被抓出来。
 
 **能在代码里调用吗？**
 
 ```js
 import { runAudit, renderMarkdown } from 'relay-audit';
 
-const report = await runAudit({ baseUrl: 'https://api.example.com', apiKey: process.env.KEY, model: 'gpt-4o' });
+const report = await runAudit({ baseUrl: 'https://api.example.com', apiKey: process.env.KEY, model: 'gpt-6-astra' });
 console.log(report.verdicts);
 ```
 

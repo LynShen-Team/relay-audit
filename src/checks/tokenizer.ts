@@ -26,6 +26,20 @@ export function matchDeltas(deltas: Record<string, number>, cands: Candidate[]):
   return out.sort((a, b) => b.exact - a.exact);
 }
 
+/**
+ * The one tokenizer the counts point at, or null. An exact match on every probe wins; otherwise a single
+ * candidate within one probe of the counts; several near matches from one vendor resolve to the closest.
+ */
+export function bestMatch(matches: FingerprintMatch[]): FingerprintMatch | null {
+  const near = identified(matches);
+  const exact = near.filter((m) => m.exact === m.total);
+  if (exact.length === 1) return exact[0];
+  if (exact.length > 1) return null;
+  if (near.length === 1) return near[0];
+  if (near.length > 1 && near.every((m) => m.candidate.vendor === near[0].candidate.vendor) && near[0].exact > near[1].exact) return near[0];
+  return null;
+}
+
 /** A tokenizer counts as identified when it matches all probes, or all but one. */
 export function identified(matches: FingerprintMatch[]): FingerprintMatch[] {
   return matches.filter((m) => m.total >= 4 && m.exact >= m.total - 1);
@@ -97,6 +111,7 @@ export const tokenizerCheck: Check = {
         reference = { counts: m.deltas, source: `official count_tokens for ${ep.info.normalized}` };
         cands.push({
           id: `measured:${ep.info.normalized}`,
+          ids: [`measured:${ep.info.normalized}`],
           label: `${ep.info.normalized} (official count_tokens, measured now)`,
           vendor: 'anthropic',
           source: reference.source,
@@ -118,7 +133,8 @@ export const tokenizerCheck: Check = {
         .map((m) => `${m.candidate.label} ${m.exact}/${m.total}`)
         .join(', ')}`,
     );
-    const hit = hits.length === 1 ? hits[0] : null;
+    void hits;
+    const hit = bestMatch(matches);
     const data = { totals, deltas, matches: matches.map((m) => ({ id: m.candidate.id, exact: m.exact, total: m.total })), identified: hit?.candidate.id ?? null };
     if (hit) ctx.facts.set('tokenizerBase', { reported: totals.base, content: hit.candidate.base, tokenizer: hit.candidate.label });
     else ctx.facts.set('tokenizerBase', { reported: totals.base, content: null, tokenizer: null });
@@ -139,7 +155,7 @@ export const tokenizerCheck: Check = {
     // Claimed model has a known open tokenizer: an exact match is a strong yes, anything else a strong no.
     if (expected && regTok[expected]) {
       const label = regTok[expected].label;
-      if (hit && hit.candidate.id === expected) {
+      if (hit && hit.candidate.ids.includes(expected)) {
         signals.push({ topic: 'model', direction: 'supports', strength: 'high', text: `Token counts match the ${label} tokenizer exactly` });
         return outcome('pass', 'high', `Matches ${label} on ${hit.exact}/${hit.total} probes`, details, signals, data);
       }

@@ -20,7 +20,7 @@ export RELAY_AUDIT_KEY=sk-...
 npx github:LynShen-Team/relay-audit --base-url https://api.example.com --model claude-opus-5-5
 
 # 3. Optional: keep the reports
-npx github:LynShen-Team/relay-audit --base-url https://api.example.com --model gpt-4o \
+npx github:LynShen-Team/relay-audit --base-url https://api.example.com --model gpt-6-astra \
   --json report.json --md report.md
 ```
 
@@ -72,7 +72,7 @@ Every check reports a result (pass, warn, fail, info, skipped) and a confidence.
 
 | Check | What it shows | Limits |
 |---|---|---|
-| **Tokenizer fingerprint** (`tokenizer`) | Sends a baseline prompt and 8 variants that each add one known string (English, Chinese, code, numbers, emoji, repeats, other scripts, a URL) and reads the input tokens billed for each. The 8 differences form a fingerprint of the tokenizer. It is compared with OpenAI o200k/cl100k and the published DeepSeek-V3, Qwen, GLM-4.5/4.6, Kimi K2 and MiniMax-M2 tokenizers, and with Claude counts measured on the official API. An exact match with the wrong tokenizer is the strongest evidence this tool produces. | Identifies the tokenizer, not the exact model: GPT-4o and GPT-4o mini, or Claude models of one generation, look alike. Claude's tokenizer is not public, so a Claude claim is only *confirmed* against official counts (`--reference-key-env`, free); without them the check can only rule out the known non-Claude tokenizers. |
+| **Tokenizer fingerprint** (`tokenizer`) | Sends a baseline prompt and 8 variants that each add one known string (English, Chinese, code, numbers, emoji, repeats, other scripts, a URL) and reads the input tokens billed for each. The 8 differences form a fingerprint of the tokenizer. It is compared with OpenAI o200k/cl100k and the published DeepSeek-V3/V4, Qwen3 and Qwen3.8, GLM-4.6 and GLM-5.3, Kimi K2/K3 and MiniMax-M2/M3 tokenizers, and with Claude counts measured on the official API. An exact match with the wrong tokenizer is the strongest evidence this tool produces. | Identifies the tokenizer, not the exact model: GPT-4o and GPT-4o mini, DeepSeek V3 and V4, or Claude models of one generation, look alike. GPT-6 and Gemini publish no tokenizer, so for them only a match with another vendor's tokenizer means something. Claude's tokenizer is not public, so a Claude claim is only *confirmed* against official counts (`--reference-key-env`, free); without them the check can only rule out the known non-Claude tokenizers. |
 | **Thinking signature** (`thinking`) | Claude signs its thinking blocks, and Anthropic's API (also on Amazon Bedrock and Google Vertex AI) rejects a replayed block whose signature was modified. The check replays one unchanged (must work) and one with 8 characters changed (must fail with a signature error). Another model behind a converter cannot produce signatures Anthropic verifies. | Anthropic protocol, Claude models only. An accepted tampered block means either a non-Anthropic upstream or a relay that strips thinking history; the check cannot tell which. |
 | **Protocol details** (`protocol`) | Response id format, upstream headers and usage fields that come through, the model name in the response, stop reasons (`max_tokens`, stop sequences), the error body of an invalid request, and the error for `max_tokens: 10000000`. Official APIs reject that last request and state the real output limit, and Anthropic's error names the real model. Error probes are rejected before generation and cost nothing. | Ids, headers and errors are easy to rewrite, so matches are weak evidence and mismatches are informative. Amazon Bedrock, Google Vertex AI and Azure are reported as the upstream when their fingerprints show; that is not a problem in itself. |
 | **Self-reported identity** (`identity`) | Asks the model who trained it, its name and knowledge cutoff, and whether it sees instructions you did not send. | Weak. A system prompt can make any model claim to be Claude, and many open models misname themselves. |
@@ -137,14 +137,14 @@ A table that carries `context_window` / `max_output` also sets the targets of th
 
 **A relay passed. Is it honest?** It means none of these tests found a swap at the time of the run. Relays can route requests differently over time or by load; run it again later, and compare the billing numbers with your invoice.
 
-**Does it work with self-hosted or other vendors' models?** Yes for the protocol, caching, tools, streaming and billing checks. The tokenizer check recognizes DeepSeek, Qwen, GLM, Kimi and MiniMax tokenizers, so for example a "glm-4.6" endpoint that is really Qwen is caught.
+**Does it work with self-hosted or other vendors' models?** Yes for the protocol, caching, tools, streaming and billing checks. The tokenizer check recognizes DeepSeek, Qwen, GLM, Kimi and MiniMax tokenizers, so for example a "glm-5.3" endpoint that is really Qwen is caught.
 
 **Can I use it from code?**
 
 ```js
 import { runAudit, renderMarkdown } from 'relay-audit';
 
-const report = await runAudit({ baseUrl: 'https://api.example.com', apiKey: process.env.KEY, model: 'gpt-4o' });
+const report = await runAudit({ baseUrl: 'https://api.example.com', apiKey: process.env.KEY, model: 'gpt-6-astra' });
 console.log(report.verdicts);
 ```
 
