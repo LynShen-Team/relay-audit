@@ -99,7 +99,7 @@ Verdict
 | `--only <ids>` / `--skip <ids>` | 选择检查项，例如 `--only tokenizer,thinking` |
 | `--max-output <n>` / `--context-tokens <n>` | deep 检查的目标 |
 | `--reference-key-env <NAME>` | 存 Anthropic **官方** key 的环境变量，只用来调免费的 `count_tokens` 拿 Claude 的标准计数 |
-| `--prices <file\|url\|none>` / `--prices-format` | 单价表和格式（默认用开源 llm-pricebook 价格表，见下文） |
+| `--prices <file\|url\|none>` / `--prices-format` | 单价表和格式（默认用开源 ai-almanac 价格表，见下文） |
 | `--price-scale <x>` | 标价乘以一个系数，例如中转按六折收费就填 `0.6` |
 | `--json <file>` / `--md <file>` | 保存完整报告 |
 | `--dry-run` | 只打印计划和估价 |
@@ -111,7 +111,7 @@ Verdict
 
 ## 单价
 
-默认单价来自开源的 [llm-pricebook](https://github.com/LynShen-Team/llm-pricebook) 官方标价数据集（`https://lynshen-team.github.io/llm-pricebook/v1/models.json`），每次运行取一次；取不到时照常运行，只是没有费用估算。要用别的单价表，传 `--prices <文件或网址>`（或设置 `RELAY_AUDIT_PRICES`）；`--prices none` 不用单价。自动识别三种格式：
+默认单价来自开源的 [ai-almanac](https://github.com/LynShen-Team/ai-almanac) 官方标价数据集（`https://lynshen-team.github.io/ai-almanac/prices/v1/models.json`），每次运行取一次；取不到时照常运行，只是没有费用估算。要用别的单价表，传 `--prices <文件或网址>`（或设置 `RELAY_AUDIT_PRICES`）；`--prices none` 不用单价。自动识别三种格式：
 
 - **simple**：`{"currency": "USD", "models": {"<模型>": {"input": 4, "output": 20, "cache_read": 0.2, "cache_write": 5}}}`，单位是每百万 token。示例见 [examples/prices.example.json](examples/prices.example.json)。
 - **pricebook**：`{"models": [{"id", "aliases", "prices": [{"currency", "input", "output", "cache_read", "cache_write", "when": {"input_tokens_lte"}}]}]}`（或按厂商分组、每组带 `models` 的列表），即开源大模型价格数据集的结构；按提示词长度分档的价格会逐个请求套用。

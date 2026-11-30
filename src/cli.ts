@@ -41,7 +41,7 @@ Checks
 
 Cost
   --prices <file|url>     Price table (JSON: simple, pricebook or litellm format);
-                          default: the open llm-pricebook list; "none" to skip
+                          default: the open ai-almanac price list; "none" to skip
   --prices-format <f>     auto | simple | pricebook | litellm
   --price-scale <x>       Multiply list prices, e.g. 0.6 for a relay that charges 60%
   --dry-run               Print the plan and estimated cost, send nothing
