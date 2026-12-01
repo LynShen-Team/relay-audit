@@ -3,7 +3,7 @@ import { normalizeModelId } from './data.js';
 import { ModelPrice, PriceRow, Usage } from './types.js';
 
 /** Where prices come from when --prices is not given: the open ai-almanac price dataset (official list prices). */
-export const DEFAULT_PRICES_URL: string | null = 'https://lynshen-team.github.io/ai-almanac/prices/v1/models.json';
+export const DEFAULT_PRICES_URL: string | null = 'https://loop.firmiana.si/prices/v1/models.json';
 
 export type PriceFormat = 'auto' | 'simple' | 'pricebook' | 'litellm';
 

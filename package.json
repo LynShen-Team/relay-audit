@@ -1,6 +1,6 @@
 {
   "name": "relay-audit",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Check whether an OpenAI- or Anthropic-compatible API endpoint (an API relay or proxy) really serves the model it claims: model fingerprints, prompt caching, tool calls, streaming and billing.",
   "license": "MIT",
   "type": "module",

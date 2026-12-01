@@ -111,7 +111,7 @@ Exit status: `0` nothing failed, `1` at least one check or verdict failed, `2` t
 
 ## Prices
 
-By default prices come from the open [ai-almanac](https://github.com/LynShen-Team/ai-almanac) dataset of official list prices (`https://lynshen-team.github.io/ai-almanac/prices/v1/models.json`), fetched once per run; if it cannot be reached the run continues without a cost estimate. Use `--prices <file|url>` for another table (or set `RELAY_AUDIT_PRICES`), and `--prices none` to skip prices. Three formats are recognized automatically:
+By default prices come from the open [ai-almanac](https://github.com/LynShen-Team/ai-almanac) dataset of official list prices (`https://loop.firmiana.si/prices/v1/models.json`), fetched once per run; if it cannot be reached the run continues without a cost estimate. Use `--prices <file|url>` for another table (or set `RELAY_AUDIT_PRICES`), and `--prices none` to skip prices. Three formats are recognized automatically:
 
 - **simple**: `{"currency": "USD", "models": {"<model>": {"input": 4, "output": 20, "cache_read": 0.2, "cache_write": 5}}}`, prices per 1M tokens. See [examples/prices.example.json](examples/prices.example.json).
 - **pricebook**: `{"models": [{"id", "aliases", "prices": [{"currency", "input", "output", "cache_read", "cache_write", "when": {"input_tokens_lte"}}]}]}` (or a list of providers with `models`), the layout used by the open LLM price dataset; tiered prices by prompt size are applied per request.

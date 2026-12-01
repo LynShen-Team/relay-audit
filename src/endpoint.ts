@@ -2,7 +2,7 @@ import { request, HttpResult } from './http.js';
 import { SseEvent } from './sse.js';
 import { ModelInfo, Protocol, RequestLog, Usage } from './types.js';
 
-export const USER_AGENT = 'relay-audit/0.1.1';
+export const USER_AGENT = 'relay-audit/0.1.2';
 
 export interface ToolDef {
   name: string;
